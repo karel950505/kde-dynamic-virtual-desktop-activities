@@ -1,0 +1,12 @@
+--- a/khotkeysrc
++++ b/khotkeysrc
+@@ -1,4 +1,5 @@
+ [ModifierOnlyShortcuts]
+ Meta=org.kde.lattedock,/Latte,/Latte,org.kde.LatteDock,activateLauncherMenu
++Meta_F1=org.kde.ActivityManager,/org/kde/ActivityManager,org.kde.ActivityManager,SetCurrentActivityByName,Activity_01
++Meta_F2=org.kde.ActivityManager,/org/kde/ActivityManager,org.kde.ActivityManager,SetCurrentActivityByName,Activity_02
++Meta_F3=org.kde.ActivityManager,/org/kde/ActivityManager,org.kde.ActivityManager,SetCurrentActivityByName,Activity_03
++Meta_F4=org.kde.ActivityManager,/org/kde/ActivityManager,org.kde.ActivityManager,SetCurrentActivityByName,Activity_04
++Meta_F5=org.kde.ActivityManager,/org/kde/ActivityManager,org.kde.ActivityManager,SetCurrentActivityByName,Activity_05
+ 
+ [GlobalShortcuts]

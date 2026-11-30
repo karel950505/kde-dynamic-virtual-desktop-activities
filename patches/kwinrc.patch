@@ -1,0 +1,130 @@
+--- a/kwinrc
++++ b/kwinrc
+@@ -7,6 +7,8 @@
+ [Desktops]
+ Id_1=2fdfb9a8-bbaa-46ca-b25d-15c282e2b7dd
+-Number=1
+-Rows=1
++Number=16
++Rows=4
++Columns=4
+ 
+ [Effect-blur]
+ 
+@@ -27,6 +29,7 @@
+ [Plugins]
+ activity_toolsEnabled=true
+ kwin4_effect_squashEnabled=false
+ magiclampEnabled=true
+ overviewEnabled[$d]
++activity_toolsConfig=/home/karel/.config/activity_toolsrc
+ virtual_desktop_toolsEnabled=true
+ 
+ [SubSession: 0014947a-a622-46e7-a1b5-0a89e4be0537]
+@@ -35,6 +37,7 @@
+ active=-1
+ count=0
++name=Activity_01
+ 
+ [SubSession: 042ac180-8c98-4af5-8885-13739993c174]
+@@ -47,6 +50,7 @@
+ active=-1
+ count=0
++name=Activity_02
+ 
+ [SubSession: 045ed1da-7a7b-47c0-91a1-d90cd90a5c58]
+@@ -59,6 +63,7 @@
+ active=-1
+ count=0
++name=Activity_03
+ 
+ [SubSession: 04ed841c-90aa-4f44-b5e4-13c35133f534]
+@@ -67,6 +72,7 @@
+ active=-1
+ count=0
++name=Activity_04
+ 
+ [SubSession: 05c6db49-7221-4eba-a201-48672ed55363]
+@@ -79,6 +84,7 @@
+ active=-1
+ count=0
++name=Activity_05
+ 
+ [SubSession: 0b195e07-dafb-416f-888e-7c57ed6724a6]
+@@ -91,6 +97,7 @@
+ active=-1
+ count=0
++name=Activity_06
+ 
+ [SubSession: 0ba012ed-6b05-444c-ae0e-a8f8b3f7db95]
+@@ -103,6 +109,7 @@
+ active=-1
+ count=0
++name=Activity_07
+ 
+ [SubSession: 0d115eee-7384-4266-9981-2209ceea5d48]
+@@ -115,6 +122,7 @@
+ active=-1
+ count=0
++name=Activity_08
+ 
+ [SubSession: 0db9a5ee-794a-4a87-a74d-61776caad83f]
+@@ -127,6 +135,7 @@
+ active=-1
+ count=0
++name=Activity_09
+ 
+ [SubSession: 0fb001ee-b136-4c5a-b5ec-109f23ade87b]
+@@ -139,6 +147,7 @@
+ active=-1
+ count=0
++name=Activity_10
+ 
+ [SubSession: 119362fa-68e2-4e0e-a992-9c2df706b93b]
+@@ -151,6 +160,7 @@
+ active=-1
+ count=0
++name=Activity_11
+ 
+ [SubSession: 13a3c516-9b00-4977-bf46-aa7e6fe0ef57]
+@@ -163,6 +173,7 @@
+ active=-1
+ count=0
++name=Activity_12
+ 
+ [SubSession: 15938a9e-b9c7-402b-ac46-d13ca5bf781a]
+@@ -175,6 +186,7 @@
+ active=-1
+ count=0
++name=Activity_13
+ 
+ [SubSession: 160860ef-bced-4b62-9d69-e028a7a4b0e4]
+@@ -187,6 +200,7 @@
+ active=-1
+ count=0
++name=Activity_14
+ 
+ [SubSession: 1759878e-ca00-4d56-b5ce-45457d9967c8]
+@@ -199,6 +213,7 @@
+ active=-1
+ count=0
++name=Activity_15
+ 
+ [SubSession: 18047bee-2d7f-4931-8e09-1fc3ad1d4d3c]
+@@ -211,6 +226,7 @@
+ active=-1
+ count=0
++name=Activity_16
+ 
+ [Tiling]
+ padding=4
+ 
++[ActivityTools]
++currentDesktop=2fdfb9a8-bbaa-46ca-b25d-15c282e2b7dd
++defaultRows=4
++defaultColumns=4
++
+ [Windows]
+ RollOverDesktops=false
+ 
+ [org.kde.kdecoration2]

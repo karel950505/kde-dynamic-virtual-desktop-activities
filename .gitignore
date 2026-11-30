@@ -1,0 +1,14 @@
+# Build artifacts and cached files
+*.json
+/tmp/activity-config-export.json
+
+# KDE configuration backups
+*.backup
+*.orig
+
+# User-specific data
+*.local/
+
+# OS-specific
+.DS_Store
+Thumbs.db
