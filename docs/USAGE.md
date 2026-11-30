@@ -136,3 +136,41 @@ xprop | grep _NET_WM_WINDOW
   ]
 }
 ```
+
+## Installation
+
+### Manual (step-by-step)
+```bash
+git clone https://github.com/karel950505/kde-dynamic-virtual-desktop-activities.git
+cd kde-dynamic-virtual-desktop-activities
+chmod + scripts/*.sh
+# Apply patches
+patch -p0 < patches/kwinrc.patch
+patch -p0 < patches/activity_toolsrc.patch
+patch -p0 < patches/khotkeysrc.patch
+# Run setup
+./scripts/setup-dynamic-desktops.sh 4 4
+```
+
+### Automatic (recommended)
+Run the included `install.sh` script to automate the entire process:
+
+```bash
+./install.sh
+```
+
+The installation script performs the following steps:
+1. **Prerequisite check** - Verifies `qdbus` and `patch` are available
+2. **Repository setup** - Clones (or updates) the repo to the default or custom directory
+3. **Script permissions** - Makes all `scripts/*.sh` executable with `chmod +x`
+4. **Configuration backup** - Backs up existing `~/.config/{kwinrc, activity_toolsrc, khotkeysrc}` to `backups/`
+5. **Patch application** - Applies `kwinrc.patch`, `activity_toolsrc.patch`, and `khotkeysrc.patch`
+6. **Initial configuration** - Runs `./scripts/setup-dynamic-desktops.sh 4 4` to set up a 4x4 dynamic desktop grid
+7. **Completion message** - Instructs the user to log out/in or run `kwin_x11 --replace`
+
+After installation, you can:
+- Create a new activity: `./scripts/create-activity.sh`
+- List all activities: `./scripts/list-activities.sh`
+- Switch activities: `./scripts/switch-activity.sh Activity_01`
+- Configure the desktop grid: `./scripts/setup-dynamic-desktops.sh 5 5`
+- Export your config: `./scripts/export-activity-config.sh`

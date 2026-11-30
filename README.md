@@ -54,8 +54,9 @@ kde-dynamic-virtual-desktop-activities/
 
 ## Installation
 
+### Manual (step-by-step)
 ```bash
-git clone https://github.com/username/kde-dynamic-virtual-desktop-activities.git
+git clone https://github.com/karel950505/kde-dynamic-virtual-desktop-activities.git
 cd kde-dynamic-virtual-desktop-activities
 chmod + scripts/*.sh
 # Apply patches
@@ -65,6 +66,23 @@ patch -p0 < patches/khotkeysrc.patch
 # Run setup
 ./scripts/setup-dynamic-desktops.sh 4 4
 ```
+
+### Automatic (recommended)
+Run the included `install.sh` script to automate the entire process:
+
+```bash
+./install.sh
+```
+
+The installation script will:
+- Clone (or update) the repository
+- Make all scripts executable
+- Back up your existing KDE configurations (`kwinrc`, `activity_toolsrc`, `khotkeysrc`)
+- Apply all three patches (`kwinrc.patch`, `activity_toolsrc.patch`, `khotkeysrc.patch`)
+- Run `setup-dynamic-desktops.sh 4 4` to configure a 4x4 desktop grid
+- Provide setup completion instructions
+
+After installation, log out and log back in, or run `kwin_x11 --replace` to apply changes.
 
 ## License
 
