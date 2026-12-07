@@ -58,7 +58,7 @@ kde-dynamic-virtual-desktop-activities/
 ```bash
 git clone https://github.com/karel950505/kde-dynamic-virtual-desktop-activities.git
 cd kde-dynamic-virtual-desktop-activities
-chmod + scripts/*.sh
+chmod +x scripts/*.sh
 # Apply patches
 patch -p0 < patches/kwinrc.patch
 patch -p0 < patches/activity_toolsrc.patch

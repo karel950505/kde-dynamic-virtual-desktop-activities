@@ -28,7 +28,7 @@ This repository provides tools to:
 
 2. Make scripts executable:
    ```bash
-   chmod + scripts/*.sh
+   chmod +x scripts/*.sh
    ```
 
 3. Apply patches to your KDE configuration:

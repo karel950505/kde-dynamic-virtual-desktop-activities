@@ -1,32 +1,77 @@
 #!/usr/bin/env bash
-# delete-activity.sh - Delete a KDE Activity with prompt for selection
+# delete-activity.sh - Delete a KDE Activity with prompt or argument
 
 set -euo pipefail
 
-ACTIVITIES=$(qdbus org.kde.ActivityManager /org/kde/ActivityManager org.kde.ActivityManager.ListActivities 2>/dev/null)
+TARGET="${1:-}"
 
-if [[ -z "$ACTIVITIES" ]]; then
-    whiptail --msgbox "No activities found." 0 0
+# Collect activities: array of UUIDs and Names
+mapfile -t ACT_LIST < <(qdbus org.kde.ActivityManager /ActivityManager/Activities org.kde.ActivityManager.Activities.ListActivities 2>/dev/null || true)
+
+if [[ ${#ACT_LIST[@]} -eq 0 ]]; then
+    echo "No activities found."
     exit 1
 fi
 
-CHOICE=$(echo "$ACTIVITIES" | kdialog --combobox "Select activity to delete:" 2>/dev/null || whiptail --menu "Select activity to delete:" 0 0 0 $(echo "$ACTIVITIES" | while read -r id name; do echo "$id $name"; done) 3>&1 1>&2 2>&1)
+UUID=""
 
-if [[ -z "$CHOICE" ]]; then
-    exit 1
+if [[ -n "$TARGET" ]]; then
+    if [[ "$TARGET" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]]; then
+        UUID="$TARGET"
+    else
+        for id in "${ACT_LIST[@]}"; do
+            name=$(qdbus org.kde.ActivityManager /ActivityManager/Activities org.kde.ActivityManager.Activities.ActivityName "$id" 2>/dev/null || true)
+            if [[ "$name" == "$TARGET" ]]; then
+                UUID="$id"
+                break
+            fi
+        done
+    fi
 fi
 
-UUID=$(echo "$CHOICE" | awk '{print $1}')
+if [[ -z "$UUID" ]]; then
+    # Interactive selection
+    MENU_ITEMS=()
+    KDIALOG_ITEMS=()
+    for id in "${ACT_LIST[@]}"; do
+        name=$(qdbus org.kde.ActivityManager /ActivityManager/Activities org.kde.ActivityManager.Activities.ActivityName "$id" 2>/dev/null || true)
+        label="${name:-Unnamed} ($id)"
+        KDIALOG_ITEMS+=("$id" "$label")
+        MENU_ITEMS+=("$id" "${label:0:40}")
+    done
+
+    if command -v kdialog >/dev/null 2>&1; then
+        UUID=$(kdialog --radiolist "Select activity to delete:" "${KDIALOG_ITEMS[@]}" 2>/dev/null || true)
+    elif command -v whiptail >/dev/null 2>&1; then
+        UUID=$(whiptail --menu "Select activity to delete:" 15 70 6 "${MENU_ITEMS[@]}" 3>&1 1>&2 2>&1 || true)
+    else
+        echo "Available activities:"
+        select opt in "${ACT_LIST[@]}"; do
+            UUID="$opt"
+            break
+        done
+    fi
+fi
+
+if [[ -z "$UUID" ]]; then
+    echo "No activity selected. Cancelled."
+    exit 0
+fi
 
 # Remove the activity
-qdbus org.kde.ActivityManager /org/kde/ActivityManager org.kde.ActivityManager.RemoveActivity "$UUID" > /dev/null
+qdbus org.kde.ActivityManager /ActivityManager/Activities org.kde.ActivityManager.Activities.RemoveActivity "$UUID" > /dev/null 2>&1 || true
 
-# Cleanup kwinrc entry for this activity's desktop
-DESKTOP_ID=$(grep -A5 "\[Desktop $UUID\]" ~/.config/kwinrc 2>/dev/null | grep "^Desktop" | head -1 | sed 's/.*= //')
-
-if [[ -n "$DESKTOP_ID" ]]; then
-    # Remove the desktop subsection
-    sed -i "/\[Desktop $UUID\]/,/^\[/d" ~/.config/kwinrc 2>/dev/null
+# Cleanup kwinrc entry if exists
+KWINRC="$HOME/.config/kwinrc"
+if [[ -f "$KWINRC" ]]; then
+    sed -i "/\[SubSession: $UUID\]/,/^\[/d" "$KWINRC" 2>/dev/null || true
+    sed -i "/\[Desktop $UUID\]/,/^\[/d" "$KWINRC" 2>/dev/null || true
 fi
 
-kdialog --msgbox "Activity '$UUID' deleted." 2>/dev/null || whiptail --msgbox "Activity '$UUID' deleted." 0 0
+MSG="Activity '$UUID' deleted successfully."
+echo "$MSG"
+if command -v kdialog >/dev/null 2>&1; then
+    kdialog --msgbox "$MSG" 2>/dev/null || true
+elif command -v whiptail >/dev/null 2>&1; then
+    whiptail --msgbox "$MSG" 10 60 2>/dev/null || true
+fi

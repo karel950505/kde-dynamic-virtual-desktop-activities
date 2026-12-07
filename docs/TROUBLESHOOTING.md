@@ -41,7 +41,7 @@ Common issues and solutions when using this KDE dynamic virtual desktop & activi
    Activity Switcher and ensure "Enable Activity Tools" is checked.
 
 2. **Verify activity_toolsConfig path**: The patch sets
-   `activity_toolsConfig=/home/karel/.config/activity_toolsrc`. Ensure this file
+   `activity_toolsConfig=$HOME/.config/activity_toolsrc`. Ensure this file
    exists and has the correct `[desktops]` section.
 
 3. **Restart plasma**: After adding names to SubSession entries, restart:

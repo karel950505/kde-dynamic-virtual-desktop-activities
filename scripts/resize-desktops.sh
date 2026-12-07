@@ -1,14 +1,9 @@
 #!/usr/bin/env bash
-# resize-desktops.sh - Change desktop grid dimensions (Rows/Columns) in kwinrc
+# resize-desktops.sh - Change desktop grid dimensions (Rows/Columns) in kwinrc safely
 
 set -euo pipefail
 
-KWINRC="$HOME/.config/kwinrc"
-
-if [[ ! -f "$KWINRC" ]]; then
-    echo "Error: $KWINRC not found"
-    exit 1
-fi
+KWINRC="${KWINRC:-$HOME/.config/kwinrc}"
 
 if [[ $# -lt 2 ]]; then
     echo "Usage: $0 <rows> <columns>"
@@ -17,13 +12,45 @@ fi
 
 ROWS="$1"
 COLS="$2"
+TOTAL=$((ROWS * COLS))
 
-# Update kwinrc
-sed -i "s/^Rows=.*/Rows=$ROWS/" "$KWINRC"
-sed -i "s/^Columns=.*/Columns=$COLS/" "$KWINRC"
+write_kwin_key() {
+    local group="$1"
+    local key="$2"
+    local val="$3"
 
-# Restart kwin
-qdbus org.kde.KWin /KWin restart > /dev/null 2>&1 || kwin_x11 --replace > /dev/null 2>&1
+    if command -v kwriteconfig6 >/dev/null 2>&1; then
+        kwriteconfig6 --file "$KWINRC" --group "$group" --key "$key" "$val"
+    elif command -v kwriteconfig5 >/dev/null 2>&1; then
+        kwriteconfig5 --file "$KWINRC" --group "$group" --key "$key" "$val"
+    else
+        mkdir -p "$(dirname "$KWINRC")"
+        touch "$KWINRC"
+        if ! grep -q "^\[$group\]" "$KWINRC"; then
+            echo -e "\n[$group]" >> "$KWINRC"
+        fi
+        sed -i "/^\[$group\]/,/^\[/{s/^$key=.*/$key=$val/}" "$KWINRC" || true
+        if ! grep -A10 "^\[$group\]" "$KWINRC" | grep -q "^$key="; then
+            sed -i "/^\[$group\]/a $key=$val" "$KWINRC"
+        fi
+    fi
+}
 
-kdialog --msgbox "Desktop grid updated: $ROWS rows x $COLS columns" 2>/dev/null || \
-    whiptail --msgbox "Desktop grid updated: $ROWS rows x $COLS columns" 0 0
+write_kwin_key "Desktops" "Number" "$TOTAL"
+write_kwin_key "Desktops" "Rows" "$ROWS"
+write_kwin_key "Desktops" "Columns" "$COLS"
+
+# Notify KWin of configuration update
+if command -v qdbus >/dev/null 2>&1; then
+    qdbus org.kde.KWin /KWin org.kde.KWin.reconfigure >/dev/null 2>&1 || true
+    qdbus org.kde.KWin /KWin org.kde.KWin.reloadConfig >/dev/null 2>&1 || true
+fi
+
+MSG="Desktop grid updated: $ROWS rows x $COLS columns (Total: $TOTAL desktops)"
+echo "$MSG"
+
+if command -v kdialog >/dev/null 2>&1; then
+    kdialog --msgbox "$MSG" 2>/dev/null || true
+elif command -v whiptail >/dev/null 2>&1; then
+    whiptail --msgbox "$MSG" 10 60 2>/dev/null || true
+fi

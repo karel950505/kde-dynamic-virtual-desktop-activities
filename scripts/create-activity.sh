@@ -3,15 +3,37 @@
 
 set -euo pipefail
 
-NAME=$(kdialog --inputbox "Enter activity name:" 2>/dev/null || whiptail --inputbox "Enter activity name:" 0 0 "MyActivity" 3>&1 1>&2 2>&1)
+NAME="${1:-}"
 
 if [[ -z "$NAME" ]]; then
+    if command -v kdialog >/dev/null 2>&1; then
+        NAME=$(kdialog --inputbox "Enter activity name:" "MyActivity" 2>/dev/null || true)
+    elif command -v whiptail >/dev/null 2>&1; then
+        NAME=$(whiptail --inputbox "Enter activity name:" 10 50 "MyActivity" 3>&1 1>&2 2>&1 || true)
+    else
+        read -r -p "Enter activity name: " NAME
+    fi
+fi
+
+if [[ -z "$NAME" ]]; then
+    echo "No activity name provided. Aborted."
     exit 1
 fi
 
-qdbus org.kde.ActivityManager /org/kde/ActivityManager org.kde.ActivityManager.AddActivity "$NAME" > /dev/null
+UUID=$(qdbus org.kde.ActivityManager /ActivityManager/Activities org.kde.ActivityManager.Activities.AddActivity "$NAME" 2>/dev/null)
+
+if [[ -z "$UUID" ]]; then
+    echo "Error: Failed to create activity '$NAME' via D-Bus." >&2
+    exit 1
+fi
 
 # Set as current activity
-qdbus org.kde.ActivityManager /org/kde/ActivityManager org.kde.ActivityManager.SetCurrentActivityByName "$NAME" > /dev/null
+qdbus org.kde.ActivityManager /ActivityManager/Activities org.kde.ActivityManager.Activities.SetCurrentActivity "$UUID" > /dev/null 2>&1 || true
 
-kdialog --msgbox "Activity '$NAME' created and set as current." 2>/dev/null || whiptail --msgbox "Activity '$NAME' created and set as current." 0 0
+MSG="Activity '$NAME' ($UUID) created and set as current."
+echo "$MSG"
+if command -v kdialog >/dev/null 2>&1; then
+    kdialog --msgbox "$MSG" 2>/dev/null || true
+elif command -v whiptail >/dev/null 2>&1; then
+    whiptail --msgbox "$MSG" 10 60 2>/dev/null || true
+fi

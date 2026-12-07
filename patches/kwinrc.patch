@@ -17,7 +17,7 @@
  kwin4_effect_squashEnabled=false
  magiclampEnabled=true
  overviewEnabled[$d]
-+activity_toolsConfig=/home/karel/.config/activity_toolsrc
++activity_toolsConfig=$HOME/.config/activity_toolsrc
  virtual_desktop_toolsEnabled=true
  
  [SubSession: 0014947a-a622-46e7-a1b5-0a89e4be0537]

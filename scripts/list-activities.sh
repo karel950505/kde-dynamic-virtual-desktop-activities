@@ -1,46 +1,33 @@
 #!/usr/bin/env bash
-# list-activities.sh - List all KDE Activities with their desktop assignments
+# list-activities.sh - List all KDE Activities with their names and current status
 
 set -euo pipefail
 
 echo "=== KDE Activities ==="
 echo ""
+printf "%-38s %-25s %s\n" "UUID" "Name" "Status"
+echo "--------------------------------------------------------------------------------"
 
-# Header
-echo "UUID                                   Name                    Desktop  Active"
-echo "--------------------------------------------------------------------"
+CURRENT_ACT=$(qdbus org.kde.ActivityManager /ActivityManager/Activities org.kde.ActivityManager.Activities.CurrentActivity 2>/dev/null || echo "")
 
-# Get activities from ActivityManager
-ACTIVITIES=$(qdbus org.kde.ActivityManager /org/kde/ActivityManager org.kde.ActivityManager.ListActivities 2>/dev/null || echo "")
+mapfile -t ACTIVITIES < <(qdbus org.kde.ActivityManager /ActivityManager/Activities org.kde.ActivityManager.Activities.ListActivities 2>/dev/null || true)
 
-if [[ -z "$ACTIVITIES" ]]; then
+if [[ ${#ACTIVITIES[@]} -eq 0 ]]; then
     echo "No activities found."
     exit 0
 fi
 
-# Parse each activity
-while IFS= read -r line; do
-    UUID=$(echo "$line" | awk '{print $1}')
-    NAME=$(echo "$line" | sed 's/^[^ ]* //')
-
-    # Get desktop assignment from kwinrc
-    DESKTOP=""
-    ACTIVE="-"
-
-    if grep -q "\[Desktop $UUID\]" ~/.config/kwinrc 2>/dev/null; then
-        DESKTOP=$(grep -A10 "\[Desktop $UUID\]" ~/.config/kwinrc 2>/dev/null | grep "^Rows" | head -1 | sed 's/.*= //')
-        if [[ -z "$DESKTOP" ]]; then
-            DESKTOP=$(grep -A20 "\[Desktop $UUID\]" ~/.config/kwinrc 2>/dev/null | grep "^Count" | head -1 | sed 's/.*= //')
-        fi
-        # Also check if it's the active desktop
-        if grep -q "active=1" ~/.config/kwinrc 2>/dev/null | grep -A5 "\[Desktop $UUID\]"; then
-            ACTIVE="*"
-        fi
+for uuid in "${ACTIVITIES[@]}"; do
+    [[ -z "$uuid" ]] && continue
+    name=$(qdbus org.kde.ActivityManager /ActivityManager/Activities org.kde.ActivityManager.Activities.ActivityName "$uuid" 2>/dev/null || true)
+    if [[ -z "$name" ]]; then
+        name="(unnamed)"
     fi
 
-    # Truncate if too long
-    UUID_SHORT="${UUID:0:36}..."
-    NAME_SHORT="${NAME:0:20}..."
+    status="-"
+    if [[ "$uuid" == "$CURRENT_ACT" ]]; then
+        status="* (active)"
+    fi
 
-    printf "%-38s %-21s %-8s %s\n" "$UUID_SHORT" "$NAME_SHORT" "$DESKTOP" "$ACTIVE"
-done <<< "$ACTIVITIES"
+    printf "%-38s %-25s %s\n" "$uuid" "${name:0:24}" "$status"
+done

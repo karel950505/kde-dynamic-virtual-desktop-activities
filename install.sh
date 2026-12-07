@@ -1,80 +1,74 @@
 #!/usr/bin/env bash
-# install.sh - Full installation of KDE dynamic virtual desktop & activities
+# install.sh - Installation and configuration for KDE dynamic virtual desktops & activities
 
 set -euo pipefail
 
-REPO_DIR="${KDE_DYNAMIC_VD_DIR:-$HOME/kde-dynamic-virtual-desktop-activities}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DIR="${KDE_DYNAMIC_VD_DIR:-$SCRIPT_DIR}"
 
 echo "=== KDE Dynamic Virtual Desktop & Activities Installation ==="
 echo ""
 
 # Step 1: Check prerequisites
 echo "Checking prerequisites..."
-command -v qdbus >/dev/null 2>&1 || { echo >&2 "qdbus required but not found. Aborting."; exit 1; }
-command -v patch >/dev/null 2>&1 || { echo >&2 "patch required but not found. Aborting."; exit 1; }
-echo "Prerequisites OK."
-echo ""
+MISSING=()
+command -v qdbus >/dev/null 2>&1 || MISSING+=("qdbus (libqt5-sql or qttools5-dev-tools / qt6-tools)")
+command -v jq >/dev/null 2>&1 || MISSING+=("jq")
 
-# Step 2: Clone or verify repo
-echo "Setting up repository..."
-if [[ -d "$REPO_DIR/.git" ]]; then
-    echo "Repository already exists at $REPO_DIR"
-    cd "$REPO_DIR"
-    git pull --ff-only 2>/dev/null || {
-        echo "Warning: git pull failed, using existing files."
-    }
-else
-    git clone https://github.com/karel950505/kde-dynamic-virtual-desktop-activities.git "$REPO_DIR"
-    cd "$REPO_DIR"
+if [[ ${#MISSING[@]} -gt 0 ]]; then
+    echo "Warning: The following recommended dependencies were not found:"
+    for m in "${MISSING[@]}"; do
+        echo "  - $m"
+    done
+    echo "Some features may not function without them."
+    echo ""
 fi
 
-# Step 3: Make scripts executable
+# Step 2: Make scripts executable
 echo "Making scripts executable..."
 chmod +x "$REPO_DIR"/scripts/*.sh
 
-# Step 4: Backup existing configs
+# Step 3: Backup existing configs
 echo "Backing up existing KDE configurations..."
-mkdir -p "$REPO_DIR"/backups
-[[ -f ~/.config/kwinrc ]] && cp ~/.config/kwinrc "$REPO_DIR"/backups/kwinrc.backup || true
-[[ -f ~/.config/activity_toolsrc ]] && cp ~/.config/activity_toolsrc "$REPO_DIR"/backups/activity_toolsrc.backup || true
-[[ -f ~/.config/khotkeysrc ]] && cp ~/.config/khotkeysrc "$REPO_DIR"/backups/khotkeysrc.backup || true
-echo "Backups saved to $REPO_DIR/backups/"
+BACKUP_DIR="$REPO_DIR/backups/$(date +%Y%m%d_%H%M%S)"
+mkdir -p "$BACKUP_DIR"
+
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+[[ -f "$CONFIG_HOME/kwinrc" ]] && cp "$CONFIG_HOME/kwinrc" "$BACKUP_DIR/kwinrc.backup" || true
+[[ -f "$CONFIG_HOME/activity_toolsrc" ]] && cp "$CONFIG_HOME/activity_toolsrc" "$BACKUP_DIR/activity_toolsrc.backup" || true
+[[ -f "$CONFIG_HOME/khotkeysrc" ]] && cp "$CONFIG_HOME/khotkeysrc" "$BACKUP_DIR/khotkeysrc.backup" || true
+echo "Backups saved to $BACKUP_DIR/"
 echo ""
 
-# Step 5: Apply patches
-echo "Applying KDE configuration patches..."
-cd "$REPO_DIR"
+# Step 4: Apply optional custom patches (with safety checks)
+if [[ "${APPLY_RAW_PATCHES:-0}" == "1" ]]; then
+    echo "Applying raw patch files (requested via APPLY_RAW_PATCHES=1)..."
+    cd "$REPO_DIR"
+    if command -v patch >/dev/null 2>&1; then
+        [[ -f patches/kwinrc.patch ]] && patch -p0 -N < patches/kwinrc.patch || echo "Note: kwinrc.patch skipped or already applied."
+        [[ -f patches/activity_toolsrc.patch ]] && patch -p0 -N < patches/activity_toolsrc.patch || echo "Note: activity_toolsrc.patch skipped or already applied."
+        [[ -f patches/khotkeysrc.patch ]] && patch -p0 -N < patches/khotkeysrc.patch || echo "Note: khotkeysrc.patch skipped or already applied."
+    else
+        echo "Warning: 'patch' command not available. Skipping raw patches."
+    fi
+    echo ""
+fi
 
-echo "  -> Applying kwinrc.patch..."
-patch -p0 < patches/kwinrc.patch
+# Step 5: Configure dynamic desktops cleanly
+echo "Configuring dynamic desktops (4 rows x 4 columns = 16 desktops)..."
+"$REPO_DIR/scripts/setup-dynamic-desktops.sh" 4 4
 
-echo "  -> Applying activity_toolsrc.patch..."
-patch -p0 < patches/activity_toolsrc.patch
-
-echo "  -> Applying khotkeysrc.patch..."
-patch -p0 < patches/khotkeysrc.patch
-echo "All patches applied."
-echo ""
-
-# Step 6: Run setup
-echo "Configuring dynamic desktops..."
-cd "$REPO_DIR"
-./scripts/setup-dynamic-desktops.sh 4 4
-
-# Step 7: Verify installation
 echo ""
 echo "=== Installation Complete ==="
 echo ""
 echo "Your KDE setup now includes:"
 echo "  - Dynamic virtual desktop grid (4x4 = 16 desktops)"
-echo "  - 126 named activities (Activity_01 through Activity_126)"
-echo "  - Keyboard shortcuts: Meta+F1 through Meta+F5"
 echo "  - Activity management scripts in $REPO_DIR/scripts/"
 echo ""
 echo "Recommended next steps:"
-echo "  1. Log out and log back in, OR"
-echo "  2. Run: kwin_x11 --replace"
-echo "  3. Test activity creation: ./scripts/create-activity.sh"
-echo "  4. List activities: ./scripts/list-activities.sh"
+echo "  1. Test listing activities:  ./scripts/list-activities.sh"
+echo "  2. Test activity creation:  ./scripts/create-activity.sh"
+echo "  3. Test desktop resizing:   ./scripts/resize-desktops.sh 3 3"
+echo "  4. Export config backup:    ./scripts/export-activity-config.sh"
 echo ""
-echo "For help, run: ./scripts/list-activities.sh or consult docs/README.md"
+echo "For more options, consult docs/USAGE.md or docs/README.md"
