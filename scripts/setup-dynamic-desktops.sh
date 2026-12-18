@@ -28,7 +28,7 @@ write_kwin_key() {
             echo -e "\n[$group]" >> "$KWINRC"
         fi
         sed -i "/^\[$group\]/,/^\[/{s/^$key=.*/$key=$val/}" "$KWINRC" || true
-        if ! grep -A10 "^\[$group\]" "$KWINRC" | grep -q "^$key="; then
+        if ! grep -q "^$key=" < <(grep -A10 "^\[$group\]" "$KWINRC"); then
             sed -i "/^\[$group\]/a $key=$val" "$KWINRC"
         fi
     fi
